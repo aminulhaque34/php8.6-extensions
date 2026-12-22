@@ -1,611 +1,1100 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aether Studio — Creative Digital Platform</title>
+  <title>PHP 8.6 Extension & Function Explorer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              400: '#818cf8',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-            }
+            slatebg: '#0f172a',
+            slatecard: '#1e293b',
+            skyaccent: '#38bdf8',
+            indigoaccent: '#a78bfa',
           }
         }
       }
     };
   </script>
   <style>
-    /* Subtle gradient mesh background */
-    .mesh-bg {
-      background-image:
-        radial-gradient(at 15% 20%, rgba(99, 102, 241, 0.18) 0px, transparent 50%),
-        radial-gradient(at 85% 15%, rgba(168, 85, 247, 0.16) 0px, transparent 50%),
-        radial-gradient(at 50% 85%, rgba(56, 189, 248, 0.14) 0px, transparent 50%);
-    }
-    .dark .mesh-bg {
-      background-image:
-        radial-gradient(at 15% 20%, rgba(99, 102, 241, 0.25) 0px, transparent 50%),
-        radial-gradient(at 85% 15%, rgba(168, 85, 247, 0.22) 0px, transparent 50%),
-        radial-gradient(at 50% 85%, rgba(14, 165, 233, 0.16) 0px, transparent 50%);
-    }
+    /* Custom scrollbar for a polished developer aesthetic */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
 
-    /* Floating card animation */
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-10px); }
+    /* Light mode overrides */
+    html.light body { background-color: #f1f5f9; color: #0f172a; }
+    html.light .glass-panel {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(148, 163, 184, 0.35);
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
     }
-    .animate-float {
-      animation: floatSlow 6s ease-in-out infinite;
+    html.light .card-surface {
+      background-color: #ffffff;
+      border-color: #e2e8f0;
     }
+    html.light .card-surface:hover {
+      border-color: #0ea5e9;
+    }
+    html.light .sub-surface {
+      background-color: #f8fafc;
+      border-color: #e2e8f0;
+    }
+    html.light .text-muted { color: #475569; }
+    html.light .code-box { background-color: #0f172a; color: #e2e8f0; }
 
-    /* Scroll reveal transition */
-    .reveal {
-      opacity: 0;
-      transform: translateY(24px);
-      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    /* Dark mode surfaces */
+    .glass-panel {
+      background: rgba(30, 41, 59, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
     }
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
+    .card-surface {
+      background-color: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
+    .card-surface:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 10px 28px -8px rgba(56, 189, 248, 0.18);
+    }
+    .sub-surface {
+      background-color: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .text-muted { color: #94a3b8; }
+
+    /* Subtle syntax highlighting classes */
+    .tok-kw { color: #c084fc; font-weight: 500; }
+    .tok-fn { color: #38bdf8; }
+    .tok-str { color: #4ade80; }
+    .tok-num { color: #fb923c; }
+    .tok-var { color: #f472b6; }
+    .tok-com { color: #64748b; font-style: italic; }
+
+    /* Bar chart animation */
+    .bar-fill { transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    /* Modal animation */
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-animate { animation: modalIn 0.22s ease-out forwards; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-300 selection:bg-brand-500 selection:text-white">
+<body class="bg-slatebg text-slate-100 font-sans min-h-screen antialiased selection:bg-skyaccent/30 selection:text-sky-200">
 
-  <!-- Sticky Glassmorphism Navigation Bar -->
-  <header class="sticky top-0 z-50 w-full border-b border-slate-200/70 dark:border-slate-800/70 bg-white/75 dark:bg-slate-950/75 backdrop-blur-xl transition-colors duration-300">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <!-- Logo -->
-      <a href="#" class="flex items-center gap-2.5 group">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center shadow-lg shadow-brand-500/25 group-hover:scale-105 transition-transform">
-          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[100] hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-semibold text-sm shadow-xl transition-all">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+    <span id="toast-msg">Copied!</span>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 glass-panel border-b">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <!-- Custom PHP Logo SVG -->
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500/20 to-indigo-500/30 border border-sky-400/30 flex items-center justify-center shadow-inner">
+          <svg class="w-7 h-7" viewBox="0 0 64 36" fill="none">
+            <ellipse cx="32" cy="18" rx="30" ry="16" fill="#4f46e5" fill-opacity="0.35" stroke="#38bdf8" stroke-width="2"/>
+            <text x="32" y="23" text-anchor="middle" fill="#e0f2fe" font-family="JetBrains Mono, monospace" font-weight="700" font-size="14">php</text>
           </svg>
         </div>
-        <span class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Aether <span class="text-brand-600 dark:text-brand-400">Studio</span></span>
-      </a>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+            PHP 8.6 Extension & Function Explorer
+            <span class="hidden sm:inline-flex text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-400/30">v8.6</span>
+          </h1>
+          <p class="text-xs text-muted">Interactive reference across 55 extensions, curated functions, code examples &amp; architecture diagrams</p>
+        </div>
+      </div>
 
-      <!-- Desktop Navigation -->
-      <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600 dark:text-slate-300">
-        <a href="#features" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Features</a>
-        <a href="#work" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Work</a>
-        <a href="#pricing" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Pricing</a>
-        <a href="#contact" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Contact</a>
-      </nav>
-
-      <!-- Actions -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Dark / Light Mode Toggle -->
-        <button id="themeToggle" aria-label="Toggle dark mode" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-          <!-- Sun icon (shown in dark mode) -->
-          <svg class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-          </svg>
-          <!-- Moon icon (shown in light mode) -->
-          <svg class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-          </svg>
-        </button>
-
-        <!-- Primary CTA -->
-        <a href="#pricing" class="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 hover:bg-brand-600 dark:hover:bg-brand-400 dark:hover:text-slate-950 transition-all shadow-sm">
-          Get Started
-        </a>
-
-        <!-- Mobile Menu Button -->
-        <button id="mobileMenuBtn" aria-label="Open menu" class="md:hidden p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
+      <div class="flex items-center gap-2">
+        <button id="theme-toggle" class="px-3 py-2 rounded-xl sub-surface text-xs font-medium flex items-center gap-2 hover:border-sky-400/50 transition" title="Toggle Dark/Light theme">
+          <span id="theme-icon">☀️</span>
+          <span id="theme-label" class="hidden sm:inline">Light</span>
         </button>
       </div>
-    </div>
-
-    <!-- Mobile Drawer Menu -->
-    <div id="mobileMenu" class="hidden md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl px-4 py-4 space-y-3">
-      <a href="#features" class="mobile-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-900">Features</a>
-      <a href="#work" class="mobile-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-900">Work</a>
-      <a href="#pricing" class="mobile-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-900">Pricing</a>
-      <a href="#contact" class="mobile-link block px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-900">Contact</a>
-      <a href="#pricing" class="mobile-link block w-full text-center px-4 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700 transition-colors">
-        Get Started Free
-      </a>
     </div>
   </header>
 
-  <main>
-    <!-- Hero Section -->
-    <section class="relative overflow-hidden mesh-bg pt-16 pb-20 sm:pt-24 sm:pb-28">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-          <!-- Left Copy -->
-          <div class="lg:col-span-7 text-center lg:text-left reveal">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-brand-200 dark:border-brand-500/30 bg-brand-50/80 dark:bg-brand-500/10 text-brand-700 dark:text-brand-300 text-xs font-semibold mb-6">
-              <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
-              Aether 2.0 is now live — Realtime Design &amp; Deploy
-            </div>
-            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.08]">
-              Craft digital products at the <span class="bg-gradient-to-r from-brand-600 via-purple-600 to-sky-500 bg-clip-text text-transparent">speed of thought.</span>
-            </h1>
-            <p class="mt-6 text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-              Aether Studio unites brand design systems, interactive prototyping, and instant cloud deployment in one serene workspace built for modern product teams.
-            </p>
-            <div class="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5">
-              <a href="#pricing" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-lg shadow-brand-500/25 transition-all hover:-translate-y-0.5">
-                Get Started Free
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </a>
-              <a href="#work" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold text-sm transition-all">
-                Explore Work
-              </a>
-            </div>
-          </div>
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
 
-          <!-- Right Floating Interactive UI Preview Card -->
-          <div class="lg:col-span-5 reveal">
-            <div class="relative animate-float">
-              <div class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl shadow-2xl shadow-slate-900/10 dark:shadow-black/40 p-5 sm:p-6">
-                <!-- Window Header -->
-                <div class="flex items-center justify-between mb-5">
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-3 h-3 rounded-full bg-rose-400"></span>
-                    <span class="w-3 h-3 rounded-full bg-amber-400"></span>
-                    <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
-                  </div>
-                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400">workspace / launch-v2</span>
-                  <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live
-                  </span>
-                </div>
+    <!-- KPI Summary Cards -->
+    <section aria-label="Dashboard KPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card-surface rounded-2xl p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted">Total Extensions</p>
+          <p id="kpi-total-ext" class="text-3xl font-extrabold mt-2 text-sky-400 font-mono">0</p>
+          <p class="text-xs text-muted mt-1">Loaded in reference list</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-400/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </div>
+      </div>
 
-                <!-- Mini Metrics -->
-                <div class="grid grid-cols-2 gap-3 mb-4">
-                  <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-3.5 border border-slate-200/60 dark:border-slate-700/60">
-                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Deploy Velocity</p>
-                    <p class="text-xl font-bold text-slate-900 dark:text-white mt-1">1.4s</p>
-                    <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">↑ 38% faster</p>
-                  </div>
-                  <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-3.5 border border-slate-200/60 dark:border-slate-700/60">
-                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Active Reviews</p>
-                    <p class="text-xl font-bold text-slate-900 dark:text-white mt-1">24</p>
-                    <p class="text-[11px] font-semibold text-brand-600 dark:text-brand-400 mt-0.5">6 approved today</p>
-                  </div>
-                </div>
+      <div class="card-surface rounded-2xl p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted">Total Functions</p>
+          <p id="kpi-total-funcs" class="text-3xl font-extrabold mt-2 text-indigo-400 font-mono">0</p>
+          <p class="text-xs text-muted mt-1">Dynamically summed count</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-400/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        </div>
+      </div>
 
-                <!-- Interactive Bar Chart Mock -->
-                <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-4 border border-slate-200/60 dark:border-slate-700/60">
-                  <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Sprint Output</span>
-                    <span class="text-[11px] text-slate-400">Last 7 days</span>
-                  </div>
-                  <div class="flex items-end justify-between h-24 gap-2">
-                    <div class="flex-1 rounded-t-lg bg-brand-200 dark:bg-brand-500/30 h-[42%] hover:bg-brand-500 transition-colors"></div>
-                    <div class="flex-1 rounded-t-lg bg-brand-300 dark:bg-brand-500/40 h-[65%] hover:bg-brand-500 transition-colors"></div>
-                    <div class="flex-1 rounded-t-lg bg-brand-200 dark:bg-brand-500/30 h-[50%] hover:bg-brand-500 transition-colors"></div>
-                    <div class="flex-1 rounded-t-lg bg-brand-400 dark:bg-brand-500/60 h-[80%] hover:bg-brand-500 transition-colors"></div>
-                    <div class="flex-1 rounded-t-lg bg-brand-500 h-[92%] hover:bg-brand-600 transition-colors"></div>
-                    <div class="flex-1 rounded-t-lg bg-purple-500 h-[76%] hover:bg-purple-600 transition-colors"></div>
-                    <div class="flex-1 rounded-t-lg bg-sky-500 h-[88%] hover:bg-sky-600 transition-colors"></div>
-                  </div>
-                </div>
+      <div class="card-surface rounded-2xl p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted">Zero-Function OOP</p>
+          <p id="kpi-zero-ext" class="text-3xl font-extrabold mt-2 text-amber-400 font-mono">0</p>
+          <p class="text-xs text-muted mt-1">Class/Driver-only APIs</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-400/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>
+        </div>
+      </div>
 
-                <!-- Collaborators Row -->
-                <div class="mt-4 flex items-center justify-between pt-3 border-t border-slate-200/70 dark:border-slate-800">
-                  <div class="flex -space-x-2">
-                    <div class="w-7 h-7 rounded-full bg-indigo-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">AL</div>
-                    <div class="w-7 h-7 rounded-full bg-purple-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">MK</div>
-                    <div class="w-7 h-7 rounded-full bg-sky-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-slate-900">SR</div>
-                  </div>
-                  <button onclick="showToast('Preview workspace link copied!')" class="text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline">
-                    Share Preview →
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div class="card-surface rounded-2xl p-5 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted">Largest Extension</p>
+          <p id="kpi-largest-name" class="text-2xl font-extrabold mt-2 text-emerald-400 font-mono">-</p>
+          <p id="kpi-largest-count" class="text-xs text-muted mt-1">-</p>
+        </div>
+        <div class="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-400/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
         </div>
       </div>
     </section>
 
-    <!-- Social Proof / Stats Bar -->
-    <section class="border-y border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/40">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-          <div class="reveal">
-            <p class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">12K+</p>
-            <p class="mt-1 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">Active Design Teams</p>
-          </div>
-          <div class="reveal">
-            <p class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">99.98%</p>
-            <p class="mt-1 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">Global Uptime SLA</p>
-          </div>
-          <div class="reveal">
-            <p class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">4.9/5</p>
-            <p class="mt-1 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">Average User Rating</p>
-          </div>
-          <div class="reveal">
-            <p class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">180M+</p>
-            <p class="mt-1 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">Assets Deployed</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Modern Bento Grid Features Section -->
-    <section id="features" class="py-20 sm:py-28">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="max-w-2xl mx-auto text-center mb-14 reveal">
-          <p class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Platform Capabilities</p>
-          <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Everything you need to ship remarkable work.
-          </h2>
-          <p class="mt-3 text-slate-600 dark:text-slate-400">
-            Thoughtfully crafted tools arranged in a clean, distraction-free workflow.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-6 gap-5">
-          <!-- Feature 1 (Large 4-col) -->
-          <div class="md:col-span-4 group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 sm:p-8 hover:border-brand-300 dark:hover:border-brand-500/40 hover:shadow-xl hover:shadow-brand-500/5 transition-all reveal">
-            <div class="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-4a1 1 0 011-1h4a1 1 0 011 1v8a1 1 0 01-1 1h-4a1 1 0 01-1-1v-8z" />
-              </svg>
-            </div>
-            <h3 class="text-xl font-bold text-slate-900 dark:text-white">Adaptive Design Systems</h3>
-            <p class="mt-2 text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
-              Manage color tokens, typography scales, and reusable components in a single source of truth that syncs directly to React, Vue, and Tailwind CSS.
-            </p>
-          </div>
-
-          <!-- Feature 2 (2-col) -->
-          <div class="md:col-span-2 group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 hover:border-purple-300 dark:hover:border-purple-500/40 hover:shadow-xl transition-all reveal">
-            <div class="w-12 h-12 rounded-2xl bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Instant Edge Deploys</h3>
-            <p class="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Push previews to 35+ global edge locations in under two seconds with zero configuration.
-            </p>
-          </div>
-
-          <!-- Feature 3 (2-col) -->
-          <div class="md:col-span-2 group rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-7 hover:border-sky-300 dark:hover:border-sky-500/40 hover:shadow-xl transition-all reveal">
-            <div class="w-12 h-12 rounded-2xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Multiplayer Feedback</h3>
-            <p class="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              Pin contextual comments directly onto live components and resolve design reviews in real time.
-            </p>
-          </div>
-
-          <!-- Feature 4 (4-col) -->
-          <div class="md:col-span-4 group rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-900 to-slate-800 dark:from-slate-900 dark:to-brand-950/60 text-white p-7 sm:p-8 hover:shadow-xl transition-all reveal">
-            <div class="w-12 h-12 rounded-2xl bg-white/10 text-brand-300 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              </svg>
-            </div>
-            <h3 class="text-xl font-bold">Enterprise-Grade Security &amp; Auditability</h3>
-            <p class="mt-2 text-slate-300 max-w-xl leading-relaxed">
-              SSO/SAML, granular role-based permissions, encrypted asset storage, and full version history so your studio scales with complete peace of mind.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Selected Work / Showcase Section -->
-    <section id="work" class="py-20 sm:py-28 bg-slate-100/70 dark:bg-slate-900/40">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4 reveal">
+    <!-- Interactive Charts Section -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Top Extensions Horizontal Bar Chart -->
+      <div class="lg:col-span-7 glass-panel rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
           <div>
-            <p class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Selected Work</p>
-            <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Crafted with Aether Studio
-            </h2>
+            <h2 class="text-base font-bold">Top Extensions by Function Count</h2>
+            <p class="text-xs text-muted">Click any bar to open its full diagram &amp; code example</p>
           </div>
-          <a href="#contact" class="text-sm font-semibold text-brand-600 dark:text-brand-400 hover:underline">
-            Start a project with us →
-          </a>
+          <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-400/20">Top 12</span>
         </div>
+        <div id="top-bars-chart" class="space-y-2.5"></div>
+      </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <!-- Project 1 -->
-          <article class="group rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl transition-all reveal">
-            <div class="relative overflow-hidden aspect-[4/3]">
-              <img src="https://placehold.co/800x600/4f46e5/ffffff?text=Nova+Pay+Dashboard" alt="Nova Pay Dashboard" onerror="this.src='https://placehold.co/800x600/334155/f8fafc?text=Project+Preview'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-              <span class="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-semibold bg-white/90 text-slate-900 backdrop-blur-md">Fintech SaaS</span>
-            </div>
-            <div class="p-6">
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">Nova Pay Platform</h3>
-              <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400">Complete design system and real-time analytics interface for global B2B settlements.</p>
-            </div>
-          </article>
-
-          <!-- Project 2 -->
-          <article class="group rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl transition-all reveal">
-            <div class="relative overflow-hidden aspect-[4/3]">
-              <img src="https://placehold.co/800x600/0f172a/818cf8?text=Lumina+Health+App" alt="Lumina Health App" onerror="this.src='https://placehold.co/800x600/334155/f8fafc?text=Project+Preview'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-              <span class="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-semibold bg-white/90 text-slate-900 backdrop-blur-md">Mobile &amp; Web</span>
-            </div>
-            <div class="p-6">
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">Lumina Health OS</h3>
-              <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400">Calm, accessible patient onboarding and telehealth experience across mobile and desktop.</p>
-            </div>
-          </article>
-
-          <!-- Project 3 -->
-          <article class="group rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-xl transition-all reveal">
-            <div class="relative overflow-hidden aspect-[4/3]">
-              <img src="https://placehold.co/800x600/7c3aed/ffffff?text=Orbit+AI+Studio" alt="Orbit AI Studio" onerror="this.src='https://placehold.co/800x600/334155/f8fafc?text=Project+Preview'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-              <span class="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-semibold bg-white/90 text-slate-900 backdrop-blur-md">Brand Identity</span>
-            </div>
-            <div class="p-6">
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">Orbit AI Studio</h3>
-              <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400">Visual identity, interactive marketing site, and documentation portal for an AI startup.</p>
-            </div>
-          </article>
+      <!-- Category Breakdown Chart -->
+      <div class="lg:col-span-5 glass-panel rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <h2 class="text-base font-bold mb-1">Functions by Category</h2>
+          <p class="text-xs text-muted mb-5">Distribution across the 6 PHP ecosystem domains</p>
+          <div id="category-bars-chart" class="space-y-3.5"></div>
+        </div>
+        <div id="category-summary-note" class="mt-6 pt-4 border-t border-slate-700/50 text-xs text-muted flex items-center justify-between">
+          <span>Interactive filter synced</span>
+          <button id="reset-filters-btn" class="text-sky-400 hover:underline font-medium">Reset filters</button>
         </div>
       </div>
     </section>
 
-    <!-- Pricing Section -->
-    <section id="pricing" class="py-20 sm:py-28">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-12 reveal">
-          <p class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-brand-400">Simple Pricing</p>
-          <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Plans that scale with your ambition
-          </h2>
-
-          <!-- Monthly / Annual Billing Toggle -->
-          <div class="mt-7 inline-flex items-center gap-3 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <button id="monthlyBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition-all">Monthly</button>
-            <button id="annualBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
-              Annual <span class="ml-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">Save 20%</span>
-            </button>
-          </div>
+    <!-- Search, Filter & Sort Controls -->
+    <section class="glass-panel rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col md:flex-row gap-3">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" />
+          </svg>
+          <input id="search-input" type="text" placeholder="Search extension name, function (e.g. array_map, sodium, mysqli)..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl sub-surface text-sm focus:outline-none focus:border-sky-400 transition" />
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-          <!-- Starter -->
-          <div class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 flex flex-col reveal">
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Starter</h3>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">For solo designers and early ideas.</p>
-            <div class="mt-6 flex items-baseline gap-1">
-              <span class="text-4xl font-extrabold text-slate-900 dark:text-white price-val" data-monthly="$0" data-annual="$0">$0</span>
-              <span class="text-sm text-slate-500 dark:text-slate-400">/month</span>
-            </div>
-            <ul class="mt-6 space-y-3 text-sm text-slate-600 dark:text-slate-300 flex-1">
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> Up to 3 active projects</li>
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> Community templates &amp; icons</li>
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> Standard edge previews</li>
-            </ul>
-            <button onclick="showToast('Starter plan selected!')" class="mt-8 w-full py-3 rounded-2xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-              Start Free
-            </button>
-          </div>
-
-          <!-- Pro (Highlighted) -->
-          <div class="relative rounded-3xl border-2 border-brand-500 bg-white dark:bg-slate-900 p-8 shadow-2xl shadow-brand-500/15 flex flex-col reveal">
-            <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-brand-600 text-white text-xs font-bold tracking-wide">MOST POPULAR</span>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Pro</h3>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">For growing product teams &amp; studios.</p>
-            <div class="mt-6 flex items-baseline gap-1">
-              <span class="text-4xl font-extrabold text-slate-900 dark:text-white price-val" data-monthly="$29" data-annual="$23">$29</span>
-              <span class="text-sm text-slate-500 dark:text-slate-400">/month</span>
-            </div>
-            <ul class="mt-6 space-y-3 text-sm text-slate-600 dark:text-slate-300 flex-1">
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> Unlimited projects &amp; collaborators</li>
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> Custom domains &amp; SSL</li>
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> Token sync to GitHub / Tailwind</li>
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> Priority support</li>
-            </ul>
-            <button onclick="showToast('Pro 14-day trial started!')" class="mt-8 w-full py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-lg shadow-brand-500/25 transition-colors">
-              Start 14-Day Trial
-            </button>
-          </div>
-
-          <!-- Enterprise -->
-          <div class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 flex flex-col reveal">
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Enterprise</h3>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">For organizations requiring full control.</p>
-            <div class="mt-6 flex items-baseline gap-1">
-              <span class="text-4xl font-extrabold text-slate-900 dark:text-white">Custom</span>
-            </div>
-            <ul class="mt-6 space-y-3 text-sm text-slate-600 dark:text-slate-300 flex-1">
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> SSO / SAML &amp; audit logs</li>
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> Dedicated edge region &amp; SLA</li>
-              <li class="flex items-center gap-2.5"><span class="text-brand-600 dark:text-brand-400">✓</span> Dedicated solutions architect</li>
-            </ul>
-            <button onclick="showToast('Our sales team will reach out shortly!')" class="mt-8 w-full py-3 rounded-2xl border border-slate-300 dark:border-slate-700 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-              Contact Sales
-            </button>
-          </div>
+        <!-- Sort Dropdown -->
+        <div class="flex items-center gap-2">
+          <label for="sort-select" class="text-xs text-muted font-medium whitespace-nowrap">Sort by:</label>
+          <select id="sort-select" class="px-3.5 py-2.5 rounded-xl sub-surface text-sm focus:outline-none focus:border-sky-400 transition cursor-pointer">
+            <option value="count-desc">Count (High to Low)</option>
+            <option value="count-asc">Count (Low to High)</option>
+            <option value="name-asc">Name (A–Z)</option>
+          </select>
         </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div id="filter-pills" class="flex flex-wrap gap-2"></div>
+
+      <!-- Results Count -->
+      <div class="flex items-center justify-between text-xs text-muted pt-1">
+        <span id="results-count">Showing 55 extensions</span>
+        <span class="hidden sm:inline">Tip: Click any card for the interactive diagram, function list &amp; PHP 8.6 snippet</span>
       </div>
     </section>
 
-    <!-- Call-to-Action Banner -->
-    <section class="py-16">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 reveal">
-        <div class="rounded-3xl bg-gradient-to-r from-brand-600 via-purple-600 to-indigo-700 p-10 sm:p-14 text-center text-white shadow-2xl shadow-brand-500/20">
-          <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Ready to build something extraordinary?</h2>
-          <p class="mt-3 text-brand-100 max-w-xl mx-auto text-sm sm:text-base">
-            Join over 12,000 creative teams shipping faster, cleaner digital experiences with Aether Studio.
-          </p>
-          <div class="mt-8 flex flex-col sm:flex-row justify-center gap-3">
-            <a href="#pricing" class="px-7 py-3.5 rounded-2xl bg-white text-slate-900 font-semibold text-sm hover:bg-brand-50 transition-colors shadow-lg">
-              Get Started Free
-            </a>
-            <a href="#contact" class="px-7 py-3.5 rounded-2xl border border-white/30 text-white font-semibold text-sm hover:bg-white/10 transition-colors">
-              Book a Demo
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
+    <!-- Extensions Grid -->
+    <section id="extensions-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></section>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden glass-panel rounded-2xl p-12 text-center">
+      <p class="text-lg font-bold mb-1">No extensions matched your search</p>
+      <p class="text-sm text-muted mb-4">Try clearing your search term or switching back to "All Extensions".</p>
+      <button onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-semibold text-sm hover:bg-sky-400 transition">Show All 55 Extensions</button>
+    </div>
   </main>
 
-  <!-- Structured Multi-Column Footer -->
-  <footer id="contact" class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 pt-14 pb-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12">
-        <!-- Brand Column -->
-        <div class="md:col-span-4">
-          <a href="#" class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-500 to-purple-600 flex items-center justify-center">
-              <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-              </svg>
-            </div>
-            <span class="text-base font-bold text-slate-900 dark:text-white">Aether Studio</span>
-          </a>
-          <p class="mt-3 text-sm text-slate-500 dark:text-slate-400 max-w-xs leading-relaxed">
-            Modern design systems, prototyping, and instant deployment crafted for ambitious digital teams.
-          </p>
-        </div>
-
-        <!-- Links Columns -->
-        <div class="md:col-span-2">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-4">Product</h4>
-          <ul class="space-y-2.5 text-sm text-slate-500 dark:text-slate-400">
-            <li><a href="#features" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Features</a></li>
-            <li><a href="#work" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Showcase</a></li>
-            <li><a href="#pricing" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Pricing</a></li>
-          </ul>
-        </div>
-
-        <div class="md:col-span-2">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-4">Company</h4>
-          <ul class="space-y-2.5 text-sm text-slate-500 dark:text-slate-400">
-            <li><a href="#" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">About</a></li>
-            <li><a href="#" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Careers</a></li>
-            <li><a href="#" class="hover:text-brand-600 dark:hover:text-brand-400 transition-colors">Privacy</a></li>
-          </ul>
-        </div>
-
-        <!-- Newsletter Signup -->
-        <div class="md:col-span-4">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white mb-4">Stay in the loop</h4>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mb-3">Monthly design insights and product updates. No spam.</p>
-          <form id="newsletterForm" class="flex flex-col sm:flex-row gap-2">
-            <input type="email" required placeholder="you@studio.com" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-sm font-semibold hover:bg-brand-600 dark:hover:bg-brand-400 transition-colors">
-              Subscribe
-            </button>
-          </form>
-        </div>
-      </div>
-
-      <div class="border-t border-slate-200 dark:border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-        <p>© 2026 Aether Studio. All rights reserved.</p>
-        <p>Crafted with precision and clarity.</p>
-      </div>
-    </div>
+  <!-- Footer -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 py-8 mt-8 border-t border-slate-800/80 text-center text-xs text-muted">
+    <p>PHP 8.6 Extension &amp; Function Explorer • Built as a single-file interactive HTML/CSS/JS developer dashboard.</p>
   </footer>
 
-  <!-- Toast Notification (no alert/confirm) -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 hidden px-5 py-3 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-sm font-semibold shadow-2xl transition-all"></div>
+  <!-- Detail Modal -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/75 backdrop-blur-sm">
+    <div id="modal-panel" class="card-surface rounded-3xl w-full max-w-4xl max-h-[92vh] overflow-y-auto modal-animate shadow-2xl border border-slate-700/80">
+      <!-- Sticky Modal Header -->
+      <div class="sticky top-0 z-10 glass-panel px-6 py-4 flex items-center justify-between border-b border-slate-700/60">
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 id="modal-title" class="text-xl sm:text-2xl font-extrabold font-mono text-sky-400">Extension</h2>
+          <span id="modal-cat-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full"></span>
+          <span id="modal-count-badge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30"></span>
+        </div>
+        <button id="close-modal" class="p-2 rounded-xl sub-surface hover:border-rose-400/60 hover:text-rose-400 transition" aria-label="Close detail view">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 space-y-6">
+        <!-- Description -->
+        <p id="modal-desc" class="text-sm leading-relaxed text-slate-300"></p>
+
+        <!-- Workflow Diagram -->
+        <div class="sub-surface rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+              Architecture / Workflow Diagram
+            </h3>
+            <span id="modal-diagram-label" class="text-[11px] text-muted font-mono"></span>
+          </div>
+          <div id="modal-diagram" class="w-full overflow-x-auto flex justify-center py-2"></div>
+        </div>
+
+        <!-- Key Functions List -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-400 mb-3 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+            <span id="modal-funcs-heading">Key Representative Functions</span>
+          </h3>
+          <div id="modal-functions" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Practical PHP 8.6 Code Example -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+              Practical PHP 8.6 Code Example
+            </h3>
+            <button id="copy-code-btn" class="px-3 py-1 rounded-lg sub-surface text-xs font-medium hover:border-emerald-400/60 hover:text-emerald-400 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              Copy Code
+            </button>
+          </div>
+          <pre class="code-box rounded-2xl p-4 overflow-x-auto text-xs sm:text-sm font-mono leading-relaxed border border-slate-700/80"><code id="modal-code"></code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
-    // Dark / Light Mode Toggle
-    const htmlEl = document.documentElement;
-    const themeToggle = document.getElementById('themeToggle');
-    if (localStorage.getItem('aether-theme') === 'dark') {
-      htmlEl.classList.add('dark');
-    }
-    themeToggle.addEventListener('click', () => {
-      htmlEl.classList.toggle('dark');
-      localStorage.setItem('aether-theme', htmlEl.classList.contains('dark') ? 'dark' : 'light');
-    });
-
-    // Mobile Drawer Toggle
-    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-    const mobileMenu = document.getElementById('mobileMenu');
-    mobileMenuBtn.addEventListener('click', () => {
-      mobileMenu.classList.toggle('hidden');
-    });
-    document.querySelectorAll('.mobile-link').forEach(link => {
-      link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
-    });
-
-    // Monthly / Annual Pricing Toggle
-    const monthlyBtn = document.getElementById('monthlyBtn');
-    const annualBtn = document.getElementById('annualBtn');
-    const priceEls = document.querySelectorAll('.price-val');
-
-    function setBilling(isAnnual) {
-      priceEls.forEach(el => {
-        el.textContent = isAnnual ? el.dataset.annual : el.dataset.monthly;
-      });
-      if (isAnnual) {
-        annualBtn.classList.add('bg-slate-900', 'text-white', 'dark:bg-white', 'dark:text-slate-900');
-        annualBtn.classList.remove('text-slate-600', 'dark:text-slate-300');
-        monthlyBtn.classList.remove('bg-slate-900', 'text-white', 'dark:bg-white', 'dark:text-slate-900');
-        monthlyBtn.classList.add('text-slate-600', 'dark:text-slate-300');
-      } else {
-        monthlyBtn.classList.add('bg-slate-900', 'text-white', 'dark:bg-white', 'dark:text-slate-900');
-        monthlyBtn.classList.remove('text-slate-600', 'dark:text-slate-300');
-        annualBtn.classList.remove('bg-slate-900', 'text-white', 'dark:bg-white', 'dark:text-slate-900');
-        annualBtn.classList.add('text-slate-600', 'dark:text-slate-300');
+    // =========================================================================
+    // 1. EXACT DATASET OF ALL 55 PHP 8.6 EXTENSIONS
+    //    Sum check: 59+48+8+64+11+30+7+20+5+30+9+0+15+23+543+104+0+1+22+14+
+    //               10+18+11+33+2+65+0+6+36+106+10+10+183+4+106+0+0+0+41+13+
+    //               6+3+2+37+0+7+4+7+2+0+42+0+10+7+41 = 1833 (Zero-func count = 9)
+    // =========================================================================
+    const EXTENSIONS_DATA = [
+      {
+        name: "Core", count: 59, category: "Core & Engine",
+        desc: "The heart of PHP's runtime providing fundamental language introspection, class/function checks, error handling, memory limits, and engine lifecycle utilities.",
+        funcs: ["strlen", "strcmp", "define", "defined", "get_defined_vars", "get_loaded_extensions", "function_exists", "class_exists", "error_reporting", "trigger_error", "gc_collect_cycles", "zend_version"],
+        diagram: ["PHP Script", "Zend Engine Core", "Runtime State / Meta"],
+        code: `<?php\n// Check PHP 8.6 runtime info & loaded extensions\n$version = zend_version();\n$loaded  = get_loaded_extensions();\n\nif (function_exists('array_find')) {\n    echo "Zend Engine: {$version} | Extensions: " . count($loaded);\n}`
+      },
+      {
+        name: "date", count: 48, category: "Strings & I18N",
+        desc: "Provides date/time parsing, formatting, timezone conversion, and Unix timestamp calculations with both procedural functions and DateTimeImmutable classes.",
+        funcs: ["date", "time", "strtotime", "mktime", "date_create_immutable", "date_format", "date_default_timezone_set", "checkdate", "gmdate", "date_diff"],
+        diagram: ["Timestamp / String", "Timezone Resolver", "Formatted Date"],
+        code: `<?php\n// Format current timestamp using immutable DateTime\ndate_default_timezone_set('Asia/Dhaka');\n$now = date_create_immutable('now');\necho date_format($now, 'Y-m-d H:i:s T');`
+      },
+      {
+        name: "libxml", count: 8, category: "XML & Data",
+        desc: "Shared error handling and entity loader configuration layer used underneath DOM, SimpleXML, XMLReader, XMLWriter, and XSL extensions.",
+        funcs: ["libxml_use_internal_errors", "libxml_get_errors", "libxml_get_last_error", "libxml_clear_errors", "libxml_set_streams_context", "libxml_get_external_entity_loader"],
+        diagram: ["XML Parser", "libxml Error Buffer", "Structured Diagnostics"],
+        code: `<?php\n// Capture XML parsing warnings cleanly without crashing\nlibxml_use_internal_errors(true);\n$doc = simplexml_load_string('<root><broken></root>');\nforeach (libxml_get_errors() as $err) {\n    echo trim($err->message) . PHP_EOL;\n}\nlibxml_clear_errors();`
+      },
+      {
+        name: "openssl", count: 64, category: "Security & Crypto",
+        desc: "Wraps OpenSSL for symmetric encryption (AES-GCM), asymmetric signing (RSA/ECDSA), X.509 certificate parsing, CSR generation, and CSPRNG bytes.",
+        funcs: ["openssl_encrypt", "openssl_decrypt", "openssl_sign", "openssl_verify", "openssl_random_pseudo_bytes", "openssl_x509_parse", "openssl_pkey_new", "openssl_digest"],
+        diagram: ["Plaintext + Key", "OpenSSL Cipher Engine", "Ciphertext + Auth Tag"],
+        code: `<?php\n$key = random_bytes(32);\n$iv  = random_bytes(12);\n$tag = '';\n$cipher = openssl_encrypt('Secret PHP 8.6', 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);\n$plain  = openssl_decrypt($cipher, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag);\necho $plain;`
+      },
+      {
+        name: "pcre", count: 11, category: "Strings & I18N",
+        desc: "Perl-Compatible Regular Expressions engine powering high-speed pattern matching, splitting, callback replacement, and error diagnostics.",
+        funcs: ["preg_match", "preg_match_all", "preg_replace", "preg_replace_callback", "preg_split", "preg_grep", "preg_quote", "preg_last_error_msg"],
+        diagram: ["Input String", "PCRE2 Regex Engine", "Matches / Replaced"],
+        code: `<?php\n$text = "PHP 8.6 released in 2026";\nif (preg_match('/PHP\\s+(\\d+\\.\\d+)/', $text, $m)) {\n    echo "Detected version: {$m[1]}";\n}`
+      },
+      {
+        name: "zlib", count: 30, category: "XML & Data",
+        desc: "Enables transparent gzip/deflate compression and decompression for strings, files, and HTTP streams.",
+        funcs: ["gzencode", "gzdecode", "gzcompress", "gzuncompress", "gzdeflate", "gzinflate", "gzopen", "gzread", "gzclose", "zlib_encode"],
+        diagram: ["Raw Payload", "zlib Deflate Stream", "Compressed Bytes"],
+        code: `<?php\n$payload = str_repeat('PHP 8.6 Rocks! ', 20);\n$compressed = gzencode($payload, 9);\n$restored   = gzdecode($compressed);\necho strlen($payload) . ' -> ' . strlen($compressed) . ' bytes';`
+      },
+      {
+        name: "filter", count: 7, category: "Security & Crypto",
+        desc: "Validates and sanitizes external inputs (URLs, emails, integers, IPs) from superglobals or arbitrary variables.",
+        funcs: ["filter_var", "filter_var_array", "filter_input", "filter_input_array", "filter_has_var", "filter_list", "filter_id"],
+        diagram: ["Untrusted Input", "Filter Validator", "Typed Safe Value"],
+        code: `<?php\n$email = "dev@example.com";\n$valid = filter_var($email, FILTER_VALIDATE_EMAIL);\nvar_dump($valid); // "dev@example.com"`
+      },
+      {
+        name: "hash", count: 20, category: "Security & Crypto",
+        desc: "Generates cryptographic hashes (SHA-256, SHA-3, BLAKE2), HMAC message authentication codes, and key derivations via HKDF/PBKDF2.",
+        funcs: ["hash", "hash_hmac", "hash_equals", "hash_file", "hash_algos", "hash_init", "hash_update", "hash_final", "hash_hkdf", "hash_pbkdf2"],
+        diagram: ["Message + Secret", "HMAC / SHA-256", "Fixed-Length Digest"],
+        code: `<?php\n$sig = hash_hmac('sha256', 'order_id=42', 'my-secret-key');\n$ok  = hash_equals($sig, hash_hmac('sha256', 'order_id=42', 'my-secret-key'));\necho $ok ? 'Verified' : 'Tampered';`
+      },
+      {
+        name: "json", count: 5, category: "XML & Data",
+        desc: "Fast, native JSON encoding, decoding, validation (json_validate), and error inspection.",
+        funcs: ["json_encode", "json_decode", "json_validate", "json_last_error", "json_last_error_msg"],
+        diagram: ["PHP Array/Object", "JSON Serializer", "UTF-8 JSON String"],
+        code: `<?php\n$raw = '{"app":"Explorer","version":8.6}';\nif (json_validate($raw)) {\n    $data = json_decode($raw, associative: true, flags: JSON_THROW_ON_ERROR);\n    echo json_encode($data, JSON_PRETTY_PRINT);\n}`
+      },
+      {
+        name: "pcntl", count: 30, category: "System & Process",
+        desc: "POSIX process control for CLI workers: forking child processes, handling OS signals, waiting for exits, and executing binaries.",
+        funcs: ["pcntl_fork", "pcntl_waitpid", "pcntl_signal", "pcntl_signal_dispatch", "pcntl_async_signals", "pcntl_exec", "pcntl_alarm", "pcntl_wifexited"],
+        diagram: ["Parent Process", "pcntl_fork() / Signal", "Child Worker"],
+        code: `<?php\n// Graceful signal handling in a CLI worker\npcntl_async_signals(true);\npcntl_signal(SIGTERM, function () {\n    echo "Shutting down gracefully...\n";\n    exit(0);\n});`
+      },
+      {
+        name: "random", count: 9, category: "Security & Crypto",
+        desc: "Modern randomness API supplying CSPRNG bytes/integers alongside pluggable OOP Random\\Engine algorithms.",
+        funcs: ["random_bytes", "random_int", "rand", "mt_rand", "srand", "mt_srand", "getrandmax", "mt_getrandmax", "lcg_value"],
+        diagram: ["OS Entropy Pool", "CSPRNG / Random\\Engine", "Unbiased Value"],
+        code: `<?php\n// Cryptographically secure token & integer\n$token = bin2hex(random_bytes(16));\n$dice  = random_int(1, 6);\necho "Token: {$token} | Dice: {$dice}";`
+      },
+      {
+        name: "Reflection", count: 0, category: "Core & Engine",
+        desc: "Zero-function OOP-only extension. Exposes classes such as ReflectionClass, ReflectionMethod, ReflectionFunction, and ReflectionAttribute to inspect code structure and metadata at runtime.",
+        funcs: ["ReflectionClass (class)", "ReflectionMethod (class)", "ReflectionProperty (class)", "ReflectionFunction (class)", "ReflectionAttribute (class)"],
+        diagram: ["Class / Function", "ReflectionClass API", "Metadata & Attributes"],
+        code: `<?php\n// OOP-only extension: no procedural functions\n$rc = new ReflectionClass(DateTimeImmutable::class);\necho $rc->getName() . ' has ' . count($rc->getMethods()) . ' methods.';`
+      },
+      {
+        name: "SPL", count: 15, category: "Core & Engine",
+        desc: "Standard PHP Library offering autoloading registration, iterators, data structures (SplQueue, SplHeap), and class/interface inspection helpers.",
+        funcs: ["spl_autoload_register", "spl_autoload_unregister", "spl_autoload_functions", "spl_object_id", "spl_object_hash", "spl_classes", "class_implements", "class_parents", "iterator_to_array"],
+        diagram: ["Class Reference", "SPL Autoloader", "Loaded File / Object"],
+        code: `<?php\nspl_autoload_register(function (string $class): void {\n    $file = __DIR__ . '/src/' . str_replace('\\\\', '/', $class) . '.php';\n    if (is_file($file)) require $file;\n});`
+      },
+      {
+        name: "session", count: 23, category: "Core & Engine",
+        desc: "Manages persistent server-side user session state across HTTP requests using cookies or custom SessionHandlerInterface storage.",
+        funcs: ["session_start", "session_regenerate_id", "session_destroy", "session_unset", "session_set_cookie_params", "session_status", "session_id", "session_write_close"],
+        diagram: ["HTTP Cookie ID", "Session Storage", "$_SESSION State"],
+        code: `<?php\nsession_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax']);\n$_SESSION['visits'] = ($_SESSION['visits'] ?? 0) + 1;\necho "Visits: " . $_SESSION['visits'];`
+      },
+      {
+        name: "standard", count: 543, category: "Core & Engine",
+        desc: "PHP's largest built-in extension containing everyday array, string, filesystem, math, sorting, URL, HTTP header, and output buffering functions.",
+        funcs: ["array_map", "array_filter", "array_reduce", "strlen", "str_contains", "str_replace", "explode", "implode", "file_get_contents", "file_put_contents", "count", "sort", "clamp", "var_dump"],
+        diagram: ["App Data / Files", "Standard Library (543)", "Processed Output"],
+        code: `<?php\n$nums = [1, 2, 3, 4, 5];\n$evens = array_filter($nums, fn(int $n): bool => $n % 2 === 0);\n$squared = array_map(fn(int $n): int => $n * $n, $evens);\necho implode(', ', $squared); // 4, 16`
+      },
+      {
+        name: "sodium", count: 104, category: "Security & Crypto",
+        desc: "Modern, misuse-resistant cryptography powered by libsodium: Argon2id password hashing, XChaCha20-Poly1305 AEAD, Ed25519 signatures, and X25519 key exchange.",
+        funcs: ["sodium_crypto_aead_xchacha20poly1305_ietf_encrypt", "sodium_crypto_pwhash_str", "sodium_crypto_pwhash_str_verify", "sodium_crypto_sign_keypair", "sodium_crypto_secretbox", "sodium_bin2hex", "sodium_memzero"],
+        diagram: ["Message + Nonce", "Libsodium AEAD", "Authenticated Ciphertext"],
+        code: `<?php\n$hash = sodium_crypto_pwhash_str(\n    'super-secret',\n    SODIUM_CRYPTO_PWHASH_OPSLIMIT_INTERACTIVE,\n    SODIUM_CRYPTO_PWHASH_MEMLIMIT_INTERACTIVE\n);\nvar_dump(sodium_crypto_pwhash_str_verify($hash, 'super-secret'));`
+      },
+      {
+        name: "mysqlnd", count: 0, category: "Database",
+        desc: "Zero-function internal driver extension (MySQL Native Driver). It provides the low-level TCP/Unix socket protocol engine used transparently by mysqli and pdo_mysql.",
+        funcs: ["Internal driver only (0 functions)", "Used by mysqli", "Used by pdo_mysql"],
+        diagram: ["mysqli / PDO", "mysqlnd Protocol Driver", "MySQL Server"],
+        code: `<?php\n// mysqlnd exposes 0 procedural functions; it powers mysqli & PDO.\n$stats = mysqli_connect_errno() === 0 ? 'mysqlnd active' : 'error';\necho $stats;`
+      },
+      {
+        name: "PDO", count: 1, category: "Database",
+        desc: "PHP Data Objects database abstraction layer. Almost entirely OOP (PDO, PDOStatement, PDOException), exposing just 1 procedural helper: pdo_drivers().",
+        funcs: ["pdo_drivers", "PDO (class)", "PDOStatement (class)", "PDOException (class)"],
+        diagram: ["App Query", "PDO Interface", "SQL Driver (MySQL/SQLite)"],
+        code: `<?php\n// Check installed PDO database drivers\nprint_r(pdo_drivers());\n\n$pdo = new PDO('sqlite::memory:');\n$stmt = $pdo->query('SELECT 1 + 1 AS sum');\necho $stmt->fetchColumn();`
+      },
+      {
+        name: "xml", count: 22, category: "XML & Data",
+        desc: "SAX-style streaming XML parser built on Expat, ideal for memory-efficient event-driven parsing of large XML documents.",
+        funcs: ["xml_parser_create", "xml_set_element_handler", "xml_set_character_data_handler", "xml_parse", "xml_parse_into_struct", "xml_error_string", "xml_parser_free"],
+        diagram: ["XML Stream", "Expat Event Parser", "Element Callbacks"],
+        code: `<?php\n$parser = xml_parser_create();\nxml_parse_into_struct($parser, '<item id="1">PHP</item>', $vals);\nprint_r($vals);\nxml_parser_free($parser);`
+      },
+      {
+        name: "bcmath", count: 14, category: "Core & Engine",
+        desc: "Arbitrary-precision decimal arithmetic for financial calculations and scientific math without IEEE-754 floating-point rounding drift.",
+        funcs: ["bcadd", "bcsub", "bcmul", "bcdiv", "bcmod", "bcpow", "bcsqrt", "bccomp", "bcscale", "bcround"],
+        diagram: ["Decimal Strings", "BCMath Engine", "Exact Decimal Result"],
+        code: `<?php\n// Exact financial math with zero float rounding errors\n$total = bcadd('19.99', '0.01', 2);\n$tax   = bcmul($total, '0.15', 2);\necho "Total: {$total}, Tax: {$tax}";`
+      },
+      {
+        name: "bz2", count: 10, category: "XML & Data",
+        desc: "Bzip2 compression and decompression for strings and file streams offering high compression ratios.",
+        funcs: ["bzcompress", "bzdecompress", "bzopen", "bzread", "bzwrite", "bzclose", "bzerrno", "bzerrstr"],
+        diagram: ["Text / Binary", "Bzip2 Block Codec", "Compact Archive"],
+        code: `<?php\n$data = "PHP 8.6 bzip2 compression sample";\n$bz   = bzcompress($data, 9);\necho bzdecompress($bz);`
+      },
+      {
+        name: "calendar", count: 18, category: "Strings & I18N",
+        desc: "Converts between Julian, Gregorian, Jewish, and French Republican calendars and computes Easter dates or days in a month.",
+        funcs: ["cal_days_in_month", "cal_to_jd", "cal_from_jd", "cal_info", "easter_date", "gregoriantojd", "jdtogregorian", "jddayofweek"],
+        diagram: ["Calendar Date", "Julian Day Converter", "Target Calendar"],
+        code: `<?php\n$days = cal_days_in_month(CAL_GREGORIAN, 2, 2028);\necho "February 2028 has {$days} days.";`
+      },
+      {
+        name: "ctype", count: 11, category: "Strings & I18N",
+        desc: "Fast character-type checks (digits, letters, alphanumeric, whitespace, hex) respecting the current C locale.",
+        funcs: ["ctype_alnum", "ctype_alpha", "ctype_digit", "ctype_lower", "ctype_upper", "ctype_space", "ctype_xdigit", "ctype_print"],
+        diagram: ["ASCII / String", "Character Class Check", "Boolean Result"],
+        code: `<?php\n$code = "A1B2C3";\nif (ctype_xdigit($code)) {\n    echo "{$code} is valid hexadecimal.";\n}`
+      },
+      {
+        name: "curl", count: 33, category: "System & Process",
+        desc: "Full-featured HTTP/HTTPS/FTP client library supporting headers, TLS, JSON APIs, streaming uploads, and concurrent multi-handles.",
+        funcs: ["curl_init", "curl_setopt", "curl_setopt_array", "curl_exec", "curl_getinfo", "curl_error", "curl_close", "curl_multi_init", "curl_multi_exec"],
+        diagram: ["Request Options", "libcurl Transport", "HTTP Response"],
+        code: `<?php\n$ch = curl_init('https://example.com');\ncurl_setopt_array($ch, [\n    CURLOPT_RETURNTRANSFER => true,\n    CURLOPT_TIMEOUT => 5,\n]);\n$body = curl_exec($ch);\n$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);\necho "HTTP {$status}";`
+      },
+      {
+        name: "dom", count: 2, category: "XML & Data",
+        desc: "W3C DOM & HTML5 parser/manipulator. Mostly OOP (Dom\\HTMLDocument, DOMDocument, DOMXPath) with 2 procedural import helpers.",
+        funcs: ["dom_import_simplexml", "dom_import_dom", "DOMDocument (class)", "DOMXPath (class)"],
+        diagram: ["XML / HTML", "DOM Tree Builder", "Query / Mutated Node"],
+        code: `<?php\n$sx  = simplexml_load_string('<book><title>PHP 8.6</title></book>');\n$dom = dom_import_simplexml($sx);\necho $dom->textContent;`
+      },
+      {
+        name: "mbstring", count: 65, category: "Strings & I18N",
+        desc: "Multibyte-safe string processing for UTF-8 and international character encodings including length, slicing, casing, and encoding conversion.",
+        funcs: ["mb_strlen", "mb_substr", "mb_strtolower", "mb_strtoupper", "mb_convert_encoding", "mb_detect_encoding", "mb_strpos", "mb_str_split", "mb_trim"],
+        diagram: ["UTF-8 Bytes", "Multibyte Decoder", "Safe Character Ops"],
+        code: `<?php\n$text = "বাংলাদেশ PHP 8.6";\necho mb_strlen($text, 'UTF-8') . " chars";\necho " | " . mb_substr($text, 0, 8, 'UTF-8');`
+      },
+      {
+        name: "FFI", count: 0, category: "Core & Engine",
+        desc: "Zero-function OOP-only extension (Foreign Function Interface). Exposes FFI and FFI\\CData classes to load C shared libraries and call native functions directly from PHP.",
+        funcs: ["FFI::cdef() (method)", "FFI::load() (method)", "FFI::new() (method)", "FFI\\CData (class)"],
+        diagram: ["PHP Script", "FFI C Binding Bridge", "Native Shared Library"],
+        code: `<?php\n// OOP-only extension: bind to C libc directly\n$ffi = FFI::cdef("int abs(int j);", "libc.so.6");\necho $ffi->abs(-42); // 42`
+      },
+      {
+        name: "fileinfo", count: 6, category: "XML & Data",
+        desc: "Detects MIME types and file encodings by inspecting magic byte signatures rather than trusting file extensions.",
+        funcs: ["finfo_open", "finfo_file", "finfo_buffer", "finfo_set_flags", "finfo_close", "mime_content_type"],
+        diagram: ["File / Buffer", "Magic Byte Scanner", "MIME Type String"],
+        code: `<?php\n$finfo = finfo_open(FILEINFO_MIME_TYPE);\n$mime  = finfo_buffer($finfo, '{"ok":true}');\necho $mime; // application/json or text/plain`
+      },
+      {
+        name: "ftp", count: 36, category: "System & Process",
+        desc: "Implements FTP and FTPS (SSL) clients for remote directory listing, file uploads, downloads, and permission changes.",
+        funcs: ["ftp_connect", "ftp_ssl_connect", "ftp_login", "ftp_pasv", "ftp_get", "ftp_put", "ftp_nlist", "ftp_delete", "ftp_close"],
+        diagram: ["PHP Client", "FTP/FTPS Control Channel", "Remote Server Files"],
+        code: `<?php\n$ftp = ftp_ssl_connect('ftp.example.com');\nif ($ftp && ftp_login($ftp, 'user', 'pass')) {\n    ftp_pasv($ftp, true);\n    print_r(ftp_nlist($ftp, '.'));\n    ftp_close($ftp);\n}`
+      },
+      {
+        name: "gd", count: 106, category: "XML & Data",
+        desc: "Create, resize, crop, watermark, and convert raster images (PNG, JPEG, WebP, AVIF, GIF) in memory.",
+        funcs: ["imagecreatetruecolor", "imagecreatefrompng", "imagecolorallocate", "imagestring", "imagecopyresampled", "imagepng", "imagewebp", "imagesx", "imagesy"],
+        diagram: ["Canvas / Source", "GD Raster Pipeline", "PNG / WebP Output"],
+        code: `<?php\n$img = imagecreatetruecolor(240, 60);\n$bg  = imagecolorallocate($img, 15, 23, 42);\n$fg  = imagecolorallocate($img, 56, 189, 248);\nimagefill($img, 0, 0, $bg);\nimagestring($img, 5, 20, 22, 'PHP 8.6 GD', $fg);\nimagepng($img, __DIR__ . '/badge.png');`
+      },
+      {
+        name: "gettext", count: 10, category: "Strings & I18N",
+        desc: "GNU gettext internationalization bindings for loading compiled .mo translation catalogs and pluralized UI messages.",
+        funcs: ["gettext", "_", "ngettext", "bindtextdomain", "textdomain", "dgettext", "bind_textdomain_codeset"],
+        diagram: ["Message Key", "Gettext .mo Catalog", "Localized String"],
+        code: `<?php\nbindtextdomain('app', __DIR__ . '/locale');\ntextdomain('app');\necho gettext('Welcome to PHP 8.6');`
+      },
+      {
+        name: "iconv", count: 10, category: "Strings & I18N",
+        desc: "Converts strings between character encodings (e.g., UTF-8, ISO-8859-1, ASCII transliteration) and encodes MIME headers.",
+        funcs: ["iconv", "iconv_strlen", "iconv_substr", "iconv_strpos", "iconv_mime_encode", "iconv_mime_decode", "iconv_get_encoding"],
+        diagram: ["Source Charset", "libiconv Transcoder", "Target Charset"],
+        code: `<?php\n$slug = iconv('UTF-8', 'ASCII//TRANSLIT', 'Café PHP 8.6');\necho $slug; // Cafe PHP 8.6`
+      },
+      {
+        name: "intl", count: 183, category: "Strings & I18N",
+        desc: "Comprehensive Unicode/ICU internationalization suite: locale-aware numbers, currencies, dates, collation, grapheme clusters (including grapheme_strrev), and transliteration.",
+        funcs: ["grapheme_strlen", "grapheme_strrev", "grapheme_substr", "numfmt_create", "numfmt_format_currency", "intlcal_create_instance", "collator_compare", "normalizer_normalize"],
+        diagram: ["Raw Value + Locale", "ICU Formatting Engine", "Localized Output"],
+        code: `<?php\n// Locale-aware currency formatting\n$fmt = numfmt_create('en_US', NumberFormatter::CURRENCY);\necho numfmt_format_currency($fmt, 1833.50, 'USD');\n// Also new in 8.6: grapheme_strrev("e\\u{0301}clair")`
+      },
+      {
+        name: "exif", count: 4, category: "XML & Data",
+        desc: "Reads embedded camera metadata (ISO, shutter speed, GPS coordinates, orientation) from JPEG and TIFF images.",
+        funcs: ["exif_read_data", "exif_thumbnail", "exif_imagetype", "exif_tagname"],
+        diagram: ["JPEG / TIFF File", "EXIF Header Parser", "Metadata Array"],
+        code: `<?php\n$type = exif_imagetype('photo.jpg');\nif ($type === IMAGETYPE_JPEG) {\n    $meta = exif_read_data('photo.jpg');\n    echo $meta['Model'] ?? 'Unknown camera';\n}`
+      },
+      {
+        name: "mysqli", count: 106, category: "Database",
+        desc: "Improved MySQL extension supporting both procedural functions and OOP classes, prepared statements, transactions, and mysqli_quote_string().",
+        funcs: ["mysqli_connect", "mysqli_prepare", "mysqli_stmt_bind_param", "mysqli_stmt_execute", "mysqli_query", "mysqli_fetch_assoc", "mysqli_real_escape_string", "mysqli_close"],
+        diagram: ["PHP App", "mysqli Prepared Stmt", "MySQL Database"],
+        code: `<?php\n$conn = mysqli_connect('127.0.0.1', 'root', '', 'app');\n$stmt = mysqli_prepare($conn, 'SELECT name FROM users WHERE id = ?');\n$id = 1;\nmysqli_stmt_bind_param($stmt, 'i', $id);\nmysqli_stmt_execute($stmt);\n$row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));`
+      },
+      {
+        name: "pdo_mysql", count: 0, category: "Database",
+        desc: "Zero-function OOP PDO driver extension. Enables PDO connections to MySQL/MariaDB servers via the mysql: DSN without adding procedural functions.",
+        funcs: ["PDO driver only (0 functions)", "DSN: mysql:host=...;dbname=..."],
+        diagram: ["PDO Instance", "pdo_mysql Driver", "MySQL / MariaDB"],
+        code: `<?php\n// No procedural functions; accessed through PDO\n$pdo = new PDO(\n    'mysql:host=127.0.0.1;dbname=app;charset=utf8mb4',\n    'user', 'pass',\n    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]\n);`
+      },
+      {
+        name: "pdo_sqlite", count: 0, category: "Database",
+        desc: "Zero-function OOP PDO driver extension. Connects PDO directly to embedded SQLite 3 database files or in-memory databases.",
+        funcs: ["PDO driver only (0 functions)", "DSN: sqlite::memory:"],
+        diagram: ["PDO Instance", "pdo_sqlite Driver", "SQLite File / RAM"],
+        code: `<?php\n// No procedural functions; accessed through PDO\n$pdo = new PDO('sqlite::memory:');\n$pdo->exec('CREATE TABLE logs (msg TEXT)');\n$pdo->exec("INSERT INTO logs VALUES ('PHP 8.6 OK')");`
+      },
+      {
+        name: "Phar", count: 0, category: "Core & Engine",
+        desc: "Zero-function OOP-only extension. Exposes the Phar and PharData classes to bundle entire PHP applications into single executable .phar archives.",
+        funcs: ["Phar (class)", "PharData (class)", "PharFileInfo (class)", "PharException (class)"],
+        diagram: ["PHP Source Files", "Phar Archiver", "Single app.phar"],
+        code: `<?php\n// OOP-only extension: build a self-contained PHAR archive\n$phar = new Phar('app.phar');\n$phar->buildFromDirectory(__DIR__ . '/src');\n$phar->setStub($phar->createDefaultStub('index.php'));`
+      },
+      {
+        name: "posix", count: 41, category: "System & Process",
+        desc: "Provides access to POSIX.1 system interfaces on Unix/Linux/macOS such as user/group IDs, process IDs, terminal detection, and signals.",
+        funcs: ["posix_getpid", "posix_getuid", "posix_getpwuid", "posix_getgrgid", "posix_isatty", "posix_kill", "posix_uname", "posix_getcwd"],
+        diagram: ["PHP CLI", "POSIX Kernel Syscall", "UID / PID / TTY Info"],
+        code: `<?php\n$pid  = posix_getpid();\n$user = posix_getpwuid(posix_geteuid());\necho "PID {$pid} running as {$user['name']}";`
+      },
+      {
+        name: "readline", count: 13, category: "System & Process",
+        desc: "Interactive CLI prompt editing with command history, tab completion, and line-reading utilities.",
+        funcs: ["readline", "readline_add_history", "readline_read_history", "readline_write_history", "readline_completion_function", "readline_info"],
+        diagram: ["Terminal Input", "Readline History/Tab", "CLI Command String"],
+        code: `<?php\n$cmd = readline('php86> ');\nif ($cmd !== false && $cmd !== '') {\n    readline_add_history($cmd);\n    echo "Executed: {$cmd}\\n";\n}`
+      },
+      {
+        name: "shmop", count: 6, category: "System & Process",
+        desc: "Simple shared memory operations enabling fast IPC data exchange between separate PHP processes on the same machine.",
+        funcs: ["shmop_open", "shmop_read", "shmop_write", "shmop_size", "shmop_delete", "shmop_close"],
+        diagram: ["Process A Write", "Shared Memory Block", "Process B Read"],
+        code: `<?php\n$key = ftok(__FILE__, 'p');\n$shm = shmop_open($key, 'c', 0644, 64);\nshmop_write($shm, 'PHP86', 0);\necho trim(shmop_read($shm, 0, 5));\nshmop_delete($shm);`
+      },
+      {
+        name: "SimpleXML", count: 3, category: "XML & Data",
+        desc: "Transforms XML into lightweight, traversable SimpleXMLElement objects with minimal boilerplate.",
+        funcs: ["simplexml_load_string", "simplexml_load_file", "simplexml_import_dom", "SimpleXMLElement (class)"],
+        diagram: ["XML Text / File", "SimpleXML Loader", "Object Properties"],
+        code: `<?php\n$xml = simplexml_load_string('<cfg><env>prod</env></cfg>');\necho (string) $xml->env; // prod`
+      },
+      {
+        name: "soap", count: 2, category: "XML & Data",
+        desc: "SOAP 1.1/1.2 web service client and server extension. Mostly OOP (SoapClient, SoapServer) with 2 utility functions.",
+        funcs: ["is_soap_fault", "use_soap_error_handler", "SoapClient (class)", "SoapServer (class)"],
+        diagram: ["PHP Call", "SOAP XML Envelope", "Remote WSDL Service"],
+        code: `<?php\nuse_soap_error_handler(true);\n$client = new SoapClient(null, ['location' => 'https://example.com/soap', 'uri' => 'urn:demo']);\n// if (is_soap_fault($res)) echo $res->faultstring;`
+      },
+      {
+        name: "sockets", count: 37, category: "System & Process",
+        desc: "Low-level BSD socket API for building custom TCP, UDP, or Unix domain socket servers and clients.",
+        funcs: ["socket_create", "socket_bind", "socket_listen", "socket_accept", "socket_connect", "socket_read", "socket_write", "socket_close", "socket_select"],
+        diagram: ["Socket Endpoint", "TCP / UDP Stream", "Peer Read / Write"],
+        code: `<?php\n$sock = socket_create(AF_INET, SOCK_STREAM, SOL_TCP);\nsocket_bind($sock, '127.0.0.1', 0);\nsocket_listen($sock, 5);\nsocket_close($sock);`
+      },
+      {
+        name: "sqlite3", count: 0, category: "Database",
+        desc: "Zero-function OOP-only extension. Exposes SQLite3, SQLite3Stmt, and SQLite3Result classes for direct, full-featured SQLite database access.",
+        funcs: ["SQLite3 (class)", "SQLite3Stmt (class)", "SQLite3Result (class)"],
+        diagram: ["PHP Script", "SQLite3 OOP API", "Embedded .db File"],
+        code: `<?php\n// OOP-only extension: 0 procedural functions\n$db = new SQLite3(':memory:');\n$db->exec('CREATE TABLE items (name TEXT)');\n$db->exec("INSERT INTO items VALUES ('PHP 8.6')");\necho $db->querySingle('SELECT name FROM items');`
+      },
+      {
+        name: "sysvmsg", count: 7, category: "System & Process",
+        desc: "System V IPC message queues for structured inter-process messaging with type filtering.",
+        funcs: ["msg_get_queue", "msg_send", "msg_receive", "msg_stat_queue", "msg_set_queue", "msg_remove_queue", "msg_queue_exists"],
+        diagram: ["Producer Process", "SysV Message Queue", "Consumer Process"],
+        code: `<?php\n$q = msg_get_queue(ftok(__FILE__, 'm'));\nmsg_send($q, 1, ['job' => 'sync']);\nmsg_receive($q, 1, $type, 1024, $msg);\nprint_r($msg);\nmsg_remove_queue($q);`
+      },
+      {
+        name: "sysvsem", count: 4, category: "System & Process",
+        desc: "System V semaphores to synchronize access to critical sections shared by multiple PHP worker processes.",
+        funcs: ["sem_get", "sem_acquire", "sem_release", "sem_remove"],
+        diagram: ["Worker A/B", "SysV Semaphore Lock", "Critical Section"],
+        code: `<?php\n$sem = sem_get(ftok(__FILE__, 's'));\nif (sem_acquire($sem)) {\n    // Exclusive critical section\n    sem_release($sem);\n}`
+      },
+      {
+        name: "sysvshm", count: 7, category: "System & Process",
+        desc: "System V shared memory segments allowing PHP variables to be attached and retrieved by integer keys across processes.",
+        funcs: ["shm_attach", "shm_put_var", "shm_get_var", "shm_has_var", "shm_remove_var", "shm_remove", "shm_detach"],
+        diagram: ["Process Key", "SysV Shared Var", "Detached / Read"],
+        code: `<?php\n$shm = shm_attach(ftok(__FILE__, 'v'));\nshm_put_var($shm, 1, 'hello-ipc');\necho shm_get_var($shm, 1);\nshm_detach($shm);`
+      },
+      {
+        name: "tokenizer", count: 2, category: "Core & Engine",
+        desc: "Exposes the Zend Engine's PHP lexer so static analyzers, formatters, and linters can inspect exact PHP source tokens.",
+        funcs: ["token_get_all", "token_name", "PhpToken (class)"],
+        diagram: ["PHP Source Code", "Zend Lexer", "Token Stream Array"],
+        code: `<?php\n$tokens = token_get_all('<?php echo "hi";');\nforeach ($tokens as $t) {\n    if (is_array($t)) echo token_name($t[0]) . ": {$t[1]}\\n";\n}`
+      },
+      {
+        name: "xmlreader", count: 0, category: "XML & Data",
+        desc: "Zero-function OOP-only extension. Provides the forward-only pull parser XMLReader class for streaming multi-gigabyte XML files with constant memory.",
+        funcs: ["XMLReader (class)", "XMLReader::open() (method)", "XMLReader::read() (method)"],
+        diagram: ["Large XML File", "XMLReader Pull Cursor", "Single Node Read"],
+        code: `<?php\n// OOP-only extension: forward-only XML pull parser\n$reader = new XMLReader();\n$reader->XML('<list><item>A</item><item>B</item></list>');\nwhile ($reader->read()) {\n    if ($reader->nodeType === XMLReader::ELEMENT && $reader->name === 'item') {\n        echo $reader->readString() . PHP_EOL;\n    }\n}`
+      },
+      {
+        name: "xmlwriter", count: 42, category: "XML & Data",
+        desc: "Streaming XML generator supporting both procedural functions and OOP XMLWriter methods to emit well-formed XML documents cleanly.",
+        funcs: ["xmlwriter_open_memory", "xmlwriter_start_document", "xmlwriter_start_element", "xmlwriter_write_attribute", "xmlwriter_text", "xmlwriter_end_element", "xmlwriter_output_memory"],
+        diagram: ["Structured Data", "XMLWriter Buffer", "Valid XML Document"],
+        code: `<?php\n$w = xmlwriter_open_memory();\nxmlwriter_start_document($w, '1.0', 'UTF-8');\nxmlwriter_start_element($w, 'ping');\nxmlwriter_text($w, 'ok');\nxmlwriter_end_element($w);\necho xmlwriter_output_memory($w);`
+      },
+      {
+        name: "xsl", count: 0, category: "XML & Data",
+        desc: "Zero-function OOP-only extension. Exposes XSLTProcessor to transform XML documents into HTML, text, or new XML using XSLT 1.0 stylesheets.",
+        funcs: ["XSLTProcessor (class)", "XSLTProcessor::importStylesheet()", "XSLTProcessor::transformToXml()"],
+        diagram: ["XML + XSLT Sheet", "XSLTProcessor Engine", "Transformed HTML/XML"],
+        code: `<?php\n// OOP-only extension: XSLT transformation\n$xml = new DOMDocument(); $xml->loadXML('<hi>PHP 8.6</hi>');\n$xsl = new DOMDocument(); $xsl->loadXML('<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"><xsl:template match="/"><b><xsl:value-of select="hi"/></b></xsl:template></xsl:stylesheet>');\n$proc = new XSLTProcessor();\n$proc->importStylesheet($xsl);\necho $proc->transformToXml($xml);`
+      },
+      {
+        name: "zip", count: 10, category: "XML & Data",
+        desc: "Reads and creates ZIP archives via both legacy procedural functions and the modern OOP ZipArchive class.",
+        funcs: ["zip_open", "zip_read", "zip_entry_name", "zip_entry_read", "zip_close", "ZipArchive (class)"],
+        diagram: ["Files / Entries", "libzip Compressor", "archive.zip"],
+        code: `<?php\n$zip = new ZipArchive();\nif ($zip->open('/tmp/demo.zip', ZipArchive::CREATE) === true) {\n    $zip->addFromString('hello.txt', 'PHP 8.6');\n    $zip->close();\n}`
+      },
+      {
+        name: "Zend OPcache", count: 7, category: "Core & Engine",
+        desc: "Compiles PHP scripts into shared-memory bytecode once and reuses them across requests, eliminating repeated parsing overhead.",
+        funcs: ["opcache_get_status", "opcache_get_configuration", "opcache_compile_file", "opcache_invalidate", "opcache_reset", "opcache_is_script_cached", "opcache_is_script_cached_preloading"],
+        diagram: ["PHP Source", "OPcache Shared Bytecode", "Fast Execution"],
+        code: `<?php\n$status = opcache_get_status(false);\nif ($status !== false) {\n    echo "Hit rate: " . round($status['opcache_statistics']['opcache_hit_rate'], 2) . "%";\n}`
+      },
+      {
+        name: "xdebug", count: 41, category: "Core & Engine",
+        desc: "Premier developer debugging, profiling, stack tracing, and code coverage extension for PHP.",
+        funcs: ["xdebug_info", "xdebug_break", "xdebug_get_stack_depth", "xdebug_get_function_stack", "xdebug_memory_usage", "xdebug_peak_memory_usage", "xdebug_start_code_coverage", "xdebug_stop_code_coverage"],
+        diagram: ["PHP Execution", "Xdebug Hook / Profiler", "IDE / Trace Report"],
+        code: `<?php\nif (function_exists('xdebug_peak_memory_usage')) {\n    echo 'Peak RAM: ' . xdebug_peak_memory_usage() . ' bytes';\n}`
       }
-    }
-    monthlyBtn.addEventListener('click', () => setBilling(false));
-    annualBtn.addEventListener('click', () => setBilling(true));
+    ];
 
-    // Toast Helper
-    let toastTimer;
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
-      toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    // Category badge color mapping
+    const CATEGORY_STYLES = {
+      "Core & Engine":     { pill: "bg-sky-500/15 text-sky-400 border-sky-400/30", bar: "from-sky-500 to-cyan-400" },
+      "Database":          { pill: "bg-emerald-500/15 text-emerald-400 border-emerald-400/30", bar: "from-emerald-500 to-teal-400" },
+      "Security & Crypto": { pill: "bg-rose-500/15 text-rose-400 border-rose-400/30", bar: "from-rose-500 to-pink-400" },
+      "Strings & I18N":    { pill: "bg-indigo-500/15 text-indigo-400 border-indigo-400/30", bar: "from-indigo-500 to-purple-400" },
+      "XML & Data":        { pill: "bg-amber-500/15 text-amber-400 border-amber-400/30", bar: "from-amber-500 to-yellow-400" },
+      "System & Process":  { pill: "bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-400/30", bar: "from-fuchsia-500 to-violet-400" }
+    };
+
+    const FILTERS = [
+      "All Extensions",
+      "Has Functions (>0)",
+      "OOP/Class-Only (0 funcs)",
+      "Core & Engine",
+      "Database",
+      "Security & Crypto",
+      "Strings & I18N",
+      "XML & Data",
+      "System & Process"
+    ];
+
+    let activeFilter = "All Extensions";
+    let searchQuery = "";
+    let sortMode = "count-desc";
+
+    // =========================================================================
+    // 2. HELPERS: Toast, Clipboard, Syntax Highlighting, Inline SVG Diagram
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      toast.classList.remove("hidden");
+      toast.classList.add("flex");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+        toast.classList.remove("flex");
+      }, 1800);
     }
 
-    // Newsletter Form
-    document.getElementById('newsletterForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      e.target.reset();
-      showToast('Thanks for subscribing to Aether Studio!');
+    function copyText(text, label = "Copied to clipboard!") {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(label);
+      } catch (e) {
+        showToast("Copy failed");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightPhp(code) {
+      let html = escapeHtml(code);
+      html = html.replace(/(\/\/[^\n]*)/g, '<span class="tok-com">$1</span>');
+      html = html.replace(/(&#039;[^&#039;]*&#039;|'[^']*'|&quot;[^&]*&quot;|"[^"]*")/g, '<span class="tok-str">$1</span>');
+      html = html.replace(/(\$[a-zA-Z_][a-zA-Z0-9_]*)/g, '<span class="tok-var">$1</span>');
+      html = html.replace(/\b(echo|if|else|foreach|as|while|new|function|return|true|false|null|fn|require)\b/g, '<span class="tok-kw">$1</span>');
+      html = html.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+      return html;
+    }
+
+    function buildWorkflowSvg(steps, accentHex = "#38bdf8") {
+      const [s1, s2, s3] = steps;
+      return `
+        <svg viewBox="0 0 660 110" class="w-full max-w-[660px] h-auto" role="img" aria-label="Workflow diagram">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="${accentHex}" />
+            </marker>
+            <linearGradient id="boxGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${accentHex}" stop-opacity="0.22"/>
+              <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.10"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Step 1 -->
+          <rect x="10" y="22" width="180" height="66" rx="14" fill="url(#boxGrad)" stroke="${accentHex}" stroke-width="1.6"/>
+          <text x="100" y="47" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="Inter, sans-serif" font-weight="600">STEP 1 · INPUT</text>
+          <text x="100" y="68" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-family="JetBrains Mono, monospace" font-weight="600">${escapeHtml(s1)}</text>
+
+          <!-- Arrow 1 -->
+          <line x1="194" y1="55" x2="232" y2="55" stroke="${accentHex}" stroke-width="2" marker-end="url(#arrow)" />
+
+          <!-- Step 2 -->
+          <rect x="240" y="16" width="180" height="78" rx="14" fill="url(#boxGrad)" stroke="#a78bfa" stroke-width="2"/>
+          <text x="330" y="43" text-anchor="middle" fill="#a78bfa" font-size="10" font-family="Inter, sans-serif" font-weight="700">STEP 2 · EXTENSION</text>
+          <text x="330" y="66" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-family="JetBrains Mono, monospace" font-weight="700">${escapeHtml(s2)}</text>
+
+          <!-- Arrow 2 -->
+          <line x1="424" y1="55" x2="462" y2="55" stroke="${accentHex}" stroke-width="2" marker-end="url(#arrow)" />
+
+          <!-- Step 3 -->
+          <rect x="470" y="22" width="180" height="66" rx="14" fill="url(#boxGrad)" stroke="${accentHex}" stroke-width="1.6"/>
+          <text x="560" y="47" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="Inter, sans-serif" font-weight="600">STEP 3 · OUTPUT</text>
+          <text x="560" y="68" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-family="JetBrains Mono, monospace" font-weight="600">${escapeHtml(s3)}</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 3. DASHBOARD KPIs & INTERACTIVE CHARTS
+    // =========================================================================
+    function renderKPIs() {
+      const totalExt = EXTENSIONS_DATA.length;
+      const totalFuncs = EXTENSIONS_DATA.reduce((sum, e) => sum + e.count, 0);
+      const zeroExt = EXTENSIONS_DATA.filter(e => e.count === 0).length;
+      const largest = [...EXTENSIONS_DATA].sort((a, b) => b.count - a.count)[0];
+
+      document.getElementById("kpi-total-ext").textContent = totalExt.toLocaleString();
+      document.getElementById("kpi-total-funcs").textContent = totalFuncs.toLocaleString();
+      document.getElementById("kpi-zero-ext").textContent = zeroExt.toLocaleString();
+      document.getElementById("kpi-largest-name").textContent = largest.name;
+      document.getElementById("kpi-largest-count").textContent = `${largest.count.toLocaleString()} procedural functions`;
+    }
+
+    function renderCharts() {
+      // Top 12 extensions bar chart
+      const top12 = [...EXTENSIONS_DATA].sort((a, b) => b.count - a.count).slice(0, 12);
+      const maxVal = top12[0].count;
+      const topContainer = document.getElementById("top-bars-chart");
+      topContainer.innerHTML = top12.map(ext => {
+        const pct = Math.max(2, (ext.count / maxVal) * 100);
+        const style = CATEGORY_STYLES[ext.category];
+        return `
+          <button onclick="openModal('${ext.name}')" class="w-full text-left group flex items-center gap-3 py-1 rounded-lg hover:bg-slate-800/40 px-2 -mx-2 transition">
+            <span class="w-24 sm:w-28 text-xs font-mono font-semibold truncate group-hover:text-sky-400 transition">${ext.name}</span>
+            <div class="flex-1 h-4 rounded-full bg-slate-800/90 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r ${style.bar} bar-fill" style="width: ${pct}%"></div>
+            </div>
+            <span class="w-10 text-right text-xs font-mono font-bold text-muted group-hover:text-slate-100">${ext.count}</span>
+          </button>
+        `;
+      }).join("");
+
+      // Category breakdown chart
+      const catTotals = {};
+      EXTENSIONS_DATA.forEach(e => {
+        catTotals[e.category] = (catTotals[e.category] || 0) + e.count;
+      });
+      const grandTotal = EXTENSIONS_DATA.reduce((s, e) => s + e.count, 0);
+      const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+
+      const catContainer = document.getElementById("category-bars-chart");
+      catContainer.innerHTML = sortedCats.map(([cat, count]) => {
+        const pct = ((count / grandTotal) * 100).toFixed(1);
+        const style = CATEGORY_STYLES[cat];
+        return `
+          <button onclick="setFilter('${cat}')" class="w-full text-left group">
+            <div class="flex items-center justify-between text-xs mb-1.5">
+              <span class="font-semibold group-hover:text-sky-400 transition">${cat}</span>
+              <span class="font-mono text-muted">${count.toLocaleString()} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-800/90 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r ${style.bar} bar-fill" style="width: ${pct}%"></div>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 4. FILTER PILLS, SEARCH, SORT & GRID RENDERING
+    // =========================================================================
+    function renderFilterPills() {
+      const container = document.getElementById("filter-pills");
+      container.innerHTML = FILTERS.map(f => {
+        const active = f === activeFilter;
+        return `
+          <button onclick="setFilter('${f}')"
+            class="px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+              active
+                ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-sm shadow-sky-500/30'
+                : 'sub-surface text-muted hover:text-slate-100 hover:border-sky-400/50'
+            }">
+            ${f}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function setFilter(filterName) {
+      activeFilter = filterName;
+      renderFilterPills();
+      renderGrid();
+    }
+
+    function resetAllFilters() {
+      activeFilter = "All Extensions";
+      searchQuery = "";
+      sortMode = "count-desc";
+      document.getElementById("search-input").value = "";
+      document.getElementById("sort-select").value = "count-desc";
+      renderFilterPills();
+      renderGrid();
+    }
+
+    function getFilteredExtensions() {
+      const q = searchQuery.trim().toLowerCase();
+      let list = EXTENSIONS_DATA.filter(ext => {
+        if (activeFilter === "Has Functions (>0)" && ext.count === 0) return false;
+        if (activeFilter === "OOP/Class-Only (0 funcs)" && ext.count > 0) return false;
+        if (CATEGORY_STYLES[activeFilter] && ext.category !== activeFilter) return false;
+
+        if (!q) return true;
+        const matchName = ext.name.toLowerCase().includes(q);
+        const matchCat = ext.category.toLowerCase().includes(q);
+        const matchDesc = ext.desc.toLowerCase().includes(q);
+        const matchFunc = ext.funcs.some(fn => fn.toLowerCase().includes(q));
+        return matchName || matchCat || matchDesc || matchFunc;
+      });
+
+      if (sortMode === "count-desc") list.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+      else if (sortMode === "count-asc") list.sort((a, b) => a.count - b.count || a.name.localeCompare(b.name));
+      else list.sort((a, b) => a.name.localeCompare(b.name));
+
+      return list;
+    }
+
+    function renderGrid() {
+      const list = getFilteredExtensions();
+      const grid = document.getElementById("extensions-grid");
+      const empty = document.getElementById("empty-state");
+      const countEl = document.getElementById("results-count");
+
+      const sumShown = list.reduce((s, e) => s + e.count, 0);
+      countEl.textContent = `Showing ${list.length} of ${EXTENSIONS_DATA.length} extensions (${sumShown.toLocaleString()} functions)`;
+
+      if (list.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = list.map(ext => {
+        const style = CATEGORY_STYLES[ext.category];
+        const previewFuncs = ext.funcs.slice(0, 4);
+        const isZero = ext.count === 0;
+        return `
+          <article onclick="openModal('${ext.name}')" class="card-surface rounded-2xl p-5 flex flex-col justify-between cursor-pointer group">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="text-lg font-extrabold font-mono group-hover:text-sky-400 transition">${ext.name}</h3>
+                  <span class="inline-flex mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${style.pill}">${ext.category}</span>
+                </div>
+                <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-xl border ${
+                  isZero
+                    ? 'bg-amber-500/15 text-amber-400 border-amber-400/30'
+                    : 'bg-indigo-500/15 text-indigo-300 border-indigo-400/30'
+                }">
+                  ${ext.count} ${ext.count === 1 ? 'func' : 'funcs'}
+                </span>
+              </div>
+
+              <p class="text-xs text-muted leading-relaxed line-clamp-3 mb-4">${ext.desc}</p>
+
+              <div class="flex flex-wrap gap-1.5 mb-4">
+                ${previewFuncs.map(fn => `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md sub-surface text-sky-300/90">${fn}</span>`).join("")}
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-700/40 flex items-center justify-between text-xs">
+              <span class="text-muted">${isZero ? 'OOP / Driver API' : 'Diagram + PHP 8.6 example'}</span>
+              <span class="font-semibold text-sky-400 group-hover:translate-x-0.5 transition-transform">Explore →</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 5. DETAIL MODAL
+    // =========================================================================
+    let currentModalCode = "";
+
+    function openModal(extName) {
+      const ext = EXTENSIONS_DATA.find(e => e.name === extName);
+      if (!ext) return;
+
+      const style = CATEGORY_STYLES[ext.category];
+      document.getElementById("modal-title").textContent = ext.name;
+      const catBadge = document.getElementById("modal-cat-badge");
+      catBadge.className = `text-xs font-semibold px-2.5 py-1 rounded-full border ${style.pill}`;
+      catBadge.textContent = ext.category;
+
+      document.getElementById("modal-count-badge").textContent = `${ext.count} ${ext.count === 1 ? 'function' : 'functions'}`;
+      document.getElementById("modal-desc").textContent = ext.desc;
+      document.getElementById("modal-diagram-label").textContent = ext.diagram.join(" → ");
+      document.getElementById("modal-diagram").innerHTML = buildWorkflowSvg(ext.diagram);
+
+      document.getElementById("modal-funcs-heading").textContent =
+        ext.count === 0 ? "Exposed OOP Classes / Drivers (0 Procedural Functions)" : `Key Representative Functions (Total in ext: ${ext.count})`;
+
+      const funcsContainer = document.getElementById("modal-functions");
+      funcsContainer.innerHTML = ext.funcs.map(fn => `
+        <button onclick="copyText('${fn.replace(/'/g, "\\'")}', 'Copied: ${fn.replace(/'/g, "\\'")}')"
+          class="group flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg sub-surface text-xs font-mono hover:border-sky-400/60 hover:text-sky-400 transition" title="Click to copy">
+          <span>${fn}</span>
+          <svg class="w-3 h-3 opacity-40 group-hover:opacity-100" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+        </button>
+      `).join("");
+
+      currentModalCode = ext.code;
+      document.getElementById("modal-code").innerHTML = highlightPhp(ext.code);
+
+      const modal = document.getElementById("detail-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("detail-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+
+    // =========================================================================
+    // 6. EVENT LISTENERS & INIT
+    // =========================================================================
+    document.getElementById("search-input").addEventListener("input", e => {
+      searchQuery = e.target.value;
+      renderGrid();
     });
 
-    // Subtle Scroll Reveal Animations
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    document.getElementById("sort-select").addEventListener("change", e => {
+      sortMode = e.target.value;
+      renderGrid();
+    });
+
+    document.getElementById("reset-filters-btn").addEventListener("click", resetAllFilters);
+    document.getElementById("close-modal").addEventListener("click", closeModal);
+    document.getElementById("copy-code-btn").addEventListener("click", () => copyText(currentModalCode, "PHP 8.6 snippet copied!"));
+
+    document.getElementById("detail-modal").addEventListener("click", e => {
+      if (e.target.id === "detail-modal") closeModal();
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    // Dark/Light Theme Toggle
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const html = document.documentElement;
+      const isDark = html.classList.contains("dark");
+      if (isDark) {
+        html.classList.remove("dark");
+        html.classList.add("light");
+        document.getElementById("theme-icon").textContent = "🌙";
+        document.getElementById("theme-label").textContent = "Dark";
+      } else {
+        html.classList.remove("light");
+        html.classList.add("dark");
+        document.getElementById("theme-icon").textContent = "☀️";
+        document.getElementById("theme-label").textContent = "Light";
+      }
+    });
+
+    // Boot application
+    renderKPIs();
+    renderCharts();
+    renderFilterPills();
+    renderGrid();
   </script>
 </body>
 </html>
